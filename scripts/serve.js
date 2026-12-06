@@ -8,7 +8,8 @@ const file = path.join(__dirname, '..', 'dist', 'index.html');
 const port = Number(process.env.PORT || 4173);
 
 const server = http.createServer((req, res) => {
-  const { pathname } = new URL(req.url, 'http://localhost');
+  let pathname;
+  try { ({ pathname } = new URL(req.url, 'http://localhost')); } catch (e) { pathname = null; }   // a malformed address is a 404, not a crash
   if (pathname !== '/' && pathname !== '/index.html') {
     res.writeHead(404, { 'content-type': 'text/plain; charset=utf-8' });
     res.end('Not found');
