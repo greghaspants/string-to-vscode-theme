@@ -11,7 +11,7 @@ It is plain JavaScript with no framework and no bundler. `scripts/build.js` inli
 ## Commands
 
 ```sh
-pnpm install                 # Node 24.22.3 and pnpm 12.18.0 only (engineStrict)
+pnpm install                 # Node 24.22.3 and pnpm 12.18.0 only (engineStrict); no dependency scripts run (ignoreScripts)
 pnpm playwright:install      # once, for the e2e tests
 pnpm build                   # dist/index.html
 pnpm test:unit               # node:test, ~25 s
