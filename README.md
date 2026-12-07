@@ -99,7 +99,7 @@ Because everything is plain arithmetic on the name, the output is the same on ev
 │   ├── workflows/ci.yml     verify -> deploy -> smoke
 │   └── dependabot.yml       weekly updates for actions and dev dependencies
 ├── playwright.config.js
-├── pnpm-workspace.yaml      pnpm settings (engineStrict)
+├── pnpm-workspace.yaml      pnpm settings (engineStrict, supply-chain guards)
 ├── .node-version            24.22.3
 ├── package.json             pins pnpm 12.18.0 via "packageManager"
 ├── CLAUDE.md                guidance for AI assistants and contributors
@@ -119,6 +119,8 @@ Because everything is plain arithmetic on the name, the output is the same on ev
 Install Node 24.22.3 with whatever you use: fnm, mise, nodenv and asdf read `.node-version` automatically, and with nvm run `nvm install 24.22.3`. Then get pnpm 12.18.0, for example with Corepack (`corepack enable`, which reads `packageManager`) or `npm install -g pnpm@12.18.0`.
 
 `pnpm install` refuses to run on a different Node version (`engineStrict` in `pnpm-workspace.yaml`). In pnpm 11 and later, pnpm settings live in `pnpm-workspace.yaml`; `.npmrc` is no longer read for them.
+
+The same file holds a few supply-chain guards, each commented where it is set: `minimumReleaseAge: 10080` (a newly published version, including a transitive one, is not installed until it is 7 days old; `minimumReleaseAgeExclude` lists the exact versions let in early, currently Playwright 1.65.2 and its two packages, and is meant to be deleted once they are 7 days old), `minimumReleaseAgeIgnoreMissingTime: false` (fail instead of skipping that check when the registry gives no publish time), `trustPolicy: no-downgrade` (fail if a package's publish trust level drops compared with its earlier releases) and `ignoreScripts: true` (no lifecycle scripts run for the project or any dependency, and `allowBuilds` has no effect while it is on). None of this affects the tests: the only dependency is `@playwright/test`, and `pnpm playwright:install` runs as an explicit command, not as an install script. If a fresh `pnpm add` or `pnpm update` refuses a version, the reason is the 7-day rule or the trust check, not a broken install.
 
 ## Getting started
 

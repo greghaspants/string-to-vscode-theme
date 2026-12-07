@@ -1,3 +1,27 @@
 # pnpm settings live here (pnpm 11 and later no longer read them from .npmrc).
 # engineStrict makes `pnpm install` fail unless Node matches "engines.node" in package.json (24.22.3).
 engineStrict: true
+
+# The settings below are the ones that differ from the pnpm 12.x defaults (checked on 12.18.0).
+
+# Minutes: 10080 = 7 days. Applies to transitive deps too.
+# Because this is set explicitly, minimumReleaseAgeStrict becomes true automatically.
+minimumReleaseAge: 10080                   # default: 1440 (1 day)
+
+# Exact versions that are allowed in before they are 7 days old. Playwright 1.65.2 (published 2026-12-01) is
+# three packages, because the age rule covers transitive dependencies too. Pinned to this exact version on purpose:
+# it does not exempt later releases, and the whole block can be deleted once they are 7 days old (2026-12-08).
+minimumReleaseAgeExclude:
+  - '@playwright/test@1.65.2'
+  - playwright@1.65.2
+  - playwright-core@1.65.2
+
+# Fail if registry metadata has no publish time, rather than skipping the check.
+minimumReleaseAgeIgnoreMissingTime: false  # default: true
+
+# Blocks lifecycle scripts for the project AND every dependency.
+# While true, allowBuilds has no effect.
+ignoreScripts: true                        # default: false (dependency builds are still blocked by default via allowBuilds)
+
+# Fail if a package's publish trust level drops versus its earlier releases.
+trustPolicy: no-downgrade                  # default: off
