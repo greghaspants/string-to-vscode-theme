@@ -100,8 +100,8 @@ Because everything is plain arithmetic on the name, the output is the same on ev
 │   └── dependabot.yml       weekly updates for actions and dev dependencies
 ├── playwright.config.js
 ├── pnpm-workspace.yaml      pnpm settings (engineStrict, supply-chain guards)
-├── .node-version            24.22.3
-├── package.json             pins pnpm 12.18.0 via "packageManager"
+├── .node-version            26.15.0
+├── package.json             pins pnpm 12.29.0 via "packageManager"
 ├── CLAUDE.md                guidance for AI assistants and contributors
 └── README.md
 ```
@@ -112,11 +112,11 @@ Because everything is plain arithmetic on the name, the output is the same on ev
 
 | Tool | Version | Pinned in |
 | --- | --- | --- |
-| Node.js | 24.22.3 | `.node-version`, `engines` in `package.json` |
-| pnpm | 12.18.0 | `packageManager` in `package.json` |
+| Node.js | 26.15.0 | `.node-version`, `engines` in `package.json` |
+| pnpm | 12.29.0 | `packageManager` in `package.json` |
 | Playwright | 1.65.1 | `package.json`, `pnpm-lock.yaml` |
 
-Install Node 24.22.3 with whatever you use: fnm, mise, nodenv and asdf read `.node-version` automatically, and with nvm run `nvm install 24.22.3`. Then get pnpm 12.18.0, for example with Corepack (`corepack enable`, which reads `packageManager`) or `npm install -g pnpm@12.18.0`.
+Install Node 26.15.0 with whatever you use: fnm, mise, nodenv and asdf read `.node-version` automatically, and with nvm run `nvm install 26.15.0`. Then get pnpm 12.29.0, for example with Corepack (`corepack enable`, which reads `packageManager`) or `npm install -g pnpm@12.29.0`.
 
 `pnpm install` refuses to run on a different Node version (`engineStrict` in `pnpm-workspace.yaml`). In pnpm 11 and later, pnpm settings live in `pnpm-workspace.yaml`; `.npmrc` is no longer read for them.
 
@@ -232,8 +232,8 @@ Adding an option touches several places; `CLAUDE.md` has the checklist.
 
 | Symptom | Cause and fix |
 | --- | --- |
-| `ERR_PNPM_UNSUPPORTED_ENGINE` | Wrong Node version. Use 24.22.3 (`.node-version`). |
-| `pnpm: command not found`, or a different pnpm version | Install pnpm 12.18.0 or run `corepack enable`. |
+| `ERR_PNPM_UNSUPPORTED_ENGINE` | Wrong Node version. Use 26.15.0 (`.node-version`). |
+| `pnpm: command not found`, or a different pnpm version | Install pnpm 12.29.0 or run `corepack enable`. |
 | Playwright says the browser is not installed | `pnpm playwright:install`, or set `CHROME_PATH` to an installed Chrome or Chromium. |
 | Playwright fails on missing system libraries (Linux) | `pnpm playwright:install` runs with `--with-deps` and may need `sudo`. |
 | Port 4173 already in use | `PORT=4180 pnpm serve`; for tests, stop the other server (locally Playwright reuses a running one). |
