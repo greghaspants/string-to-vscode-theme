@@ -4,10 +4,10 @@
   "private": true,
   "description": "Turn a project name into a deterministic VS Code theme settings.json snippet, as one self-contained web page.",
   "engines": {
-    "node": "24.22.3",
-    "pnpm": "12.18.0"
+    "node": "26.15.0",
+    "pnpm": "12.29.0"
   },
-  "packageManager": "pnpm@12.18.0",
+  "packageManager": "pnpm@12.29.0",
   "scripts": {
     "build": "node scripts/build.js",
     "serve": "node scripts/serve.js",

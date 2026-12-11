@@ -1,5 +1,5 @@
 # pnpm settings live here (pnpm 11 and later no longer read them from .npmrc).
-# engineStrict makes `pnpm install` fail unless Node matches "engines.node" in package.json (24.22.3).
+# engineStrict makes `pnpm install` fail unless Node matches "engines.node" in package.json (26.15.0).
 engineStrict: true
 
 # The settings below are the ones that differ from the pnpm 12.x defaults (checked on 12.18.0).
