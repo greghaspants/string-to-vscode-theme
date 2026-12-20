@@ -190,7 +190,7 @@ const ThemeEngine = (function () {
   const ROLE_LABEL = { keyword: 'Keywords', string: 'Strings', number: 'Numbers and constants', function: 'Functions', type: 'Types and classes', property: 'Properties and attributes' };
 
   /* ---------- CSS named colors ----------
-     The 148 names from CSS Color Module Level 4, kept here (not read from a browser) so Node and the page agree.
+     The 148 names from CSS Color Module Level 4, kept here (not read from a browser) so every runtime and the page agree.
      A test compares this table with the browser's own idea of each name. */
   const CSS_COLORS = Object.freeze({
     aliceblue: '#f0f8ff', antiquewhite: '#faebd7', aqua: '#00ffff', aquamarine: '#7fffd4', azure: '#f0ffff',

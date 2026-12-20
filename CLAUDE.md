@@ -11,20 +11,22 @@ It is plain JavaScript with no framework and no bundler. `scripts/build.js` inli
 ## Commands
 
 ```sh
-pnpm install                 # Node 26.15.1 and pnpm 12.30.1 only (engineStrict); no dependency scripts run (ignoreScripts)
-pnpm playwright:install      # once, for the e2e tests
-pnpm build                   # dist/index.html
-pnpm test:unit               # node:test, ~25 s
-pnpm test:e2e                # builds, then Playwright, ~25 s
-pnpm test                    # both; this is what CI runs
-pnpm golden:update           # only for intentional output changes, see below
+bun install                  # Bun 1.5.0 only, no Node or pnpm; no dependency scripts run (ignoreScripts in bunfig.toml)
+bun run playwright:install   # once, for the e2e tests
+bun run build                # dist/index.html
+bun run test:unit            # node:test files under bun test, ~40 s
+bun run test:e2e             # builds, then Playwright on Bun, ~65 s
+bun run test                 # both; this is what CI runs
+bun run golden:update        # only for intentional output changes, see below
 ```
 
-Always run `pnpm test` before saying a change is done. If a browser is not installed, `CHROME_PATH=/path/to/chrome pnpm exec playwright test` uses an installed one.
+Always run `bun run test` before saying a change is done. If a browser is not installed, `CHROME_PATH=/path/to/chrome bunx --bun playwright test` uses an installed one.
+
+Always `bun run <script>`: plain `bun build` and `bun test` are Bun's own bundler and test runner, not these scripts (`bun test` alone would also use Bun's 5 s test timeout; `test:unit` passes `--timeout 120000`). Playwright must be started as `bunx --bun playwright ...`; without `--bun` Bun hands it to Node, which this project does not use.
 
 ## Invariants (do not break)
 
-1. **Determinism is the product.** The same name must give the same hex colors forever. Text is trimmed and lowercased (`toLowerCase`, never the locale-dependent version) before it is hashed, so capitalization never changes a theme; the input still shows the text as typed and the link keeps it as typed. Do not touch `hash32`, `buildTheme` formulas or constants, or the contents of a key group without meaning to. `tests/unit/golden.test.js` fails when output changes. Never run `pnpm golden:update` just to make a failing test pass; understand the diff first, and say in the PR that colors change.
+1. **Determinism is the product.** The same name must give the same hex colors forever. Text is trimmed and lowercased (`toLowerCase`, never the locale-dependent version) before it is hashed, so capitalization never changes a theme; the input still shows the text as typed and the link keeps it as typed. Do not touch `hash32`, `buildTheme` formulas or constants, or the contents of a key group without meaning to. `tests/unit/golden.test.js` fails when output changes. Never run `bun run golden:update` just to make a failing test pass; understand the diff first, and say in the PR that colors change.
 2. **The frame never changes between light and dark.** The 30 `FRAME_KEYS` (title bar, the command-center search box in it, activity bar, status bar and their hover and badge keys) are built only from the accent fit, never from the `dark` flag. The snippet relies on this: with matching on, the frame is written unscoped and only the rest is scoped to `[*Dark*]` and `[*Light*]`. A unit test checks every name. Whether the frame is bright with dark text (`brightBar`, `barFg`) or deep with light text is also decided from the seed alone, never the mode; see invariant 10.
 3. **Every contrast check passes for every name.** Targets are 7:1 body text, 4.5:1 text, 3:1 non-text, measured on the final hex values after gamut mapping. `fit()` moves lightness until a color meets its target on every surface it appears on. If you add a color, add a `chk(...)` for it and make sure the 3,000-theme test still passes.
 4. **Hex only.** VS Code theme colors accept `#rrggbb` (and `#rrggbbaa`). Colors are designed in OKLCH and gamut-mapped by lowering chroma at fixed lightness and hue.
@@ -79,7 +81,7 @@ Say a new group `foo`:
 2. `UrlState`: add to `DEFAULTS`, `encode` (push a token in a stable position), `parse`, and the header comment. Never rename an existing token; people have links.
 3. `src/template.html`: `state.foo`, `scope()`, `REGIONS` (preview elements), a checkbox with `id="optFoo"`, `syncOptions` (lock under everything), `syncControls`, the `change` handler, `renderSnippet` (pass `foo` to `makeSnippet`, update the adapt note condition), swatches if it adds colors.
 4. Tests: extend the option matrix in `tests/unit/snippet.test.js` (`expectedKeys`, the leak assertions, the bit-mask loop), the codec tests in `tests/unit/url.test.js` (random state generator and explicit examples), the group test in `tests/unit/themes.test.js`, and e2e cases in `tests/e2e/app.spec.js`.
-5. `pnpm golden:update` only if the golden diff is exactly what you expect (new keys change the `allAreas` and `everything` hashes).
+5. `bun run golden:update` only if the golden diff is exactly what you expect (new keys change the `allAreas` and `everything` hashes).
 6. Update the options table in `README.md`.
 
 ## VS Code facts these files rely on
@@ -99,9 +101,9 @@ Say a new group `foo`:
 
 ## CI/CD
 
-`.github/workflows/ci.yml`: `verify` (all branches and PRs) then `deploy` and `smoke` (main only). The deployed artifact is the `dist/` that passed verification, built once with `BUILD_ID=$GITHUB_SHA`. Smoke compares the live `<meta name="build">` to that SHA. Pinned versions: Node from `.node-version`, pnpm from `packageManager`; do not also set `version:` on `pnpm/action-setup` (it errors when the two disagree). Every action is pinned to a full commit SHA with its release version in a trailing comment (`uses: owner/name@<40-hex-sha> # v1.2.3`), and Dependabot bumps both together. Never replace a SHA with a tag; to change one, look up the commit the release tag points to (`git ls-remote --tags https://github.com/<owner>/<name>.git`, taking the peeled `^{}` line for annotated tags).
+`.github/workflows/ci.yml`: `verify` (all branches and PRs) then `deploy` and `smoke` (main only). The deployed artifact is the `dist/` that passed verification, built once with `BUILD_ID=$GITHUB_SHA`. Smoke compares the live `<meta name="build">` to that SHA. Playwright reports, traces and screenshots are uploaded only on failure (`if: ${{ failure() }}`), never on a green run. Bun is installed by `oven-sh/setup-bun` with `bun-version-file: package.json`, which reads `packageManager`; do not also set `bun-version:`. There is no Node or pnpm in the workflow, and a step checks that `bun --version` equals `packageManager`. Every action is pinned to a full commit SHA with its release version in a trailing comment (`uses: owner/name@<40-hex-sha> # v1.2.3`), and Dependabot bumps both together. Never replace a SHA with a tag; to change one, look up the commit the release tag points to (`git ls-remote --tags https://github.com/<owner>/<name>.git`, taking the peeled `^{}` line for annotated tags).
 
-When you change the Node or pnpm version, change it in `.node-version`, `package.json` (`engines` and `packageManager`) and `README.md`, then run `pnpm install` to refresh the lockfile.
+When you change the Bun version, change it in `package.json` (`engines` and `packageManager`) and `README.md`, then run `bun install`. Bun cannot enforce its own version, `trustPolicy`, `engineStrict` or a missing publish time (the README lists what it cannot do), and `minimumReleaseAge` in `bunfig.toml` is only checked when Bun resolves a version, not for versions already in `bun.lock`. Do not claim those guards exist. To let a too-new dependency in, add exact `name@version` entries to `minimumReleaseAgeExcludes` (for `@playwright/test` that means `playwright` and `playwright-core` too) and delete them once the version is 7 days old.
 
 ## Style
 

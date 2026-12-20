@@ -4,8 +4,8 @@
  * variables injected (so the first paint is already themed) and a build id in <meta name="build">.
  * The output is one self-contained file with no external requests.
  *
- *   pnpm build                 -> build id "dev"
- *   BUILD_ID=<sha> pnpm build  -> what CI does, so the live page can be matched to a commit
+ *   bun run build              -> build id "dev"
+ *   BUILD_ID=<sha> bun run build  -> what CI does, so the live page can be matched to a commit
  */
 const fs = require('node:fs');
 const path = require('node:path');

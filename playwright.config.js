@@ -4,10 +4,10 @@ const { defineConfig, devices } = require('@playwright/test');
 /*
  * Local and CI runs: Playwright starts scripts/serve.js, which serves the built dist/index.html.
  * Against a live site: set BASE_URL (CI does this after deploying) and no local server is started.
- *   BASE_URL=https://you.github.io/string-to-vscode-theme/ pnpm test:smoke
+ *   BASE_URL=https://you.github.io/string-to-vscode-theme/ bun run test:smoke
  *
  * CHROME_PATH=/path/to/chrome uses an installed Chrome/Chromium instead of the one from
- * `pnpm playwright:install` (handy on machines where that download is blocked).
+ * `bun run playwright:install` (handy on machines where that download is blocked).
  */
 const remote = Boolean(process.env.BASE_URL);
 // A trailing slash keeps relative URLs (like "./#name") inside a project-pages path such as /<repo>/.
@@ -28,5 +28,5 @@ module.exports = defineConfig({
   projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
   webServer: remote
     ? undefined
-    : { command: 'node scripts/serve.js', url: 'http://127.0.0.1:4173/', reuseExistingServer: !process.env.CI, timeout: 30_000 }
+    : { command: 'bun scripts/serve.js', url: 'http://127.0.0.1:4173/', reuseExistingServer: !process.env.CI, timeout: 30_000 }
 });

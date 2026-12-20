@@ -1,5 +1,5 @@
 'use strict';
-/* Minimal static server for dist/, used by Playwright (see playwright.config.js) and `pnpm serve`. */
+/* Minimal static server for dist/, used by Playwright (see playwright.config.js) and `bun run serve`. */
 const http = require('node:http');
 const fs = require('node:fs');
 const path = require('node:path');
@@ -18,7 +18,7 @@ const server = http.createServer((req, res) => {
   fs.readFile(file, (err, buf) => {
     if (err) {
       res.writeHead(500, { 'content-type': 'text/plain; charset=utf-8' });
-      res.end('dist/index.html is missing. Run `pnpm build` first.');
+      res.end('dist/index.html is missing. Run `bun run build` first.');
       return;
     }
     res.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' });

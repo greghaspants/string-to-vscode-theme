@@ -5,15 +5,19 @@ updates:
     directory: /
     schedule:
       interval: weekly
+    cooldown:
+      default-days: 7
     groups:
       actions:
         patterns: ["*"]
 
-  # Keeps @playwright/test current. pnpm projects use the "npm" ecosystem.
-  - package-ecosystem: npm
+  # Keeps @playwright/test current (reads bun.lock).
+  - package-ecosystem: bun
     directory: /
     schedule:
       interval: weekly
+    cooldown:
+      default-days: 7
     groups:
       dev-dependencies:
         dependency-type: development
