@@ -1,7 +1,7 @@
 'use strict';
 /*
  * Post-deploy smoke test. CI runs it against the live GitHub Pages URL right after deploying:
- *   BASE_URL=https://<user>.github.io/<repo>/ EXPECT_BUILD=<commit sha> pnpm test:smoke
+ *   BASE_URL=https://<user>.github.io/<repo>/ EXPECT_BUILD=<commit sha> bun run test:smoke
  * It also runs in the normal local suite against the built page.
  *
  * What it proves about the deployed site, not just the source:

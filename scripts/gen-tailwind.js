@@ -2,19 +2,19 @@
 /*
  * Prints the Tailwind CSS palette table that lives in src/engine.js (TAILWIND_SRC), so it can be refreshed.
  *
- *   mkdir /tmp/tw && cd /tmp/tw && npm pack tailwindcss && tar xzf tailwindcss-*.tgz
- *   node scripts/gen-tailwind.js /tmp/tw/package/theme.css
+ *   mkdir /tmp/tw && cd /tmp/tw && bun add tailwindcss
+ *   bun scripts/gen-tailwind.js /tmp/tw/node_modules/tailwindcss/theme.css
  *
  * Tailwind v4 defines its colors in OKLCH. Each is converted to sRGB hex with the engine's own gamut mapping
  * (chroma is lowered at fixed lightness and hue), so the hue the page uses is Tailwind's hue. Paste the output
- * over the TAILWIND_SRC lines in src/engine.js, then run `pnpm golden:update` only if you mean to recolor
+ * over the TAILWIND_SRC lines in src/engine.js, then run `bun run golden:update` only if you mean to recolor
  * existing names (a changed shade recolors every window named after it).
  */
 const fs = require('node:fs');
 const E = require('../src/engine.js');
 
 const file = process.argv[2];
-if (!file) { console.error('usage: node scripts/gen-tailwind.js <path to tailwindcss/theme.css>'); process.exit(1); }
+if (!file) { console.error('usage: bun scripts/gen-tailwind.js <path to tailwindcss/theme.css>'); process.exit(1); }
 const css = fs.readFileSync(file, 'utf8');
 const re = /--color-([a-z]+)-(\d+):\s*oklch\(\s*([\d.]+)%\s+([\d.]+)\s+([\d.]+|none)\s*\)/g;
 const families = new Map();

@@ -91,7 +91,7 @@ Because everything is plain arithmetic on the name, the output is the same on ev
 │   ├── serve.js             tiny static server for dist/, used by Playwright
 │   └── update-golden.js     regenerates tests/fixtures/golden.json
 ├── tests/
-│   ├── unit/                node:test: themes, snippets, URL codec, color input, random-word list, golden snapshot
+│   ├── unit/                node:test files, run by bun test: themes, snippets, URL codec, color input, random-word list, golden snapshot
 │   ├── e2e/                 Playwright: app behavior, layout, post-deploy smoke test
 │   ├── helpers/             shared test code (word generator, golden computation)
 │   └── fixtures/golden.json pinned output for 50 names
@@ -99,9 +99,9 @@ Because everything is plain arithmetic on the name, the output is the same on ev
 │   ├── workflows/ci.yml     verify -> deploy -> smoke
 │   └── dependabot.yml       weekly updates for actions and dev deps, 7-day cooldown
 ├── playwright.config.js
-├── pnpm-workspace.yaml      pnpm settings (engineStrict, supply-chain guards)
-├── .node-version            26.15.1
-├── package.json             pins pnpm 12.30.1 via "packageManager"
+├── bunfig.toml              Bun settings (supply-chain guards)
+├── bun.lock                 lockfile (text)
+├── package.json             pins Bun 1.5.0 via "packageManager" and "engines"
 ├── CLAUDE.md                guidance for AI assistants and contributors
 └── README.md
 ```
@@ -112,48 +112,64 @@ Because everything is plain arithmetic on the name, the output is the same on ev
 
 | Tool | Version | Pinned in |
 | --- | --- | --- |
-| Node.js | 26.15.1 | `.node-version`, `engines` in `package.json` |
-| pnpm | 12.30.1 | `packageManager` in `package.json` |
-| Playwright | 1.65.1 | `package.json`, `pnpm-lock.yaml` |
+| Bun | 1.5.0 | `packageManager` and `engines` in `package.json` |
+| Playwright | 1.65.2 | `package.json`, `bun.lock` |
 
-Install Node 26.15.1 with whatever you use: fnm, mise, nodenv and asdf read `.node-version` automatically, and with nvm run `nvm install 26.15.1`. Then get pnpm 12.30.1, for example with Corepack (`corepack enable`, which reads `packageManager`) or `npm install -g pnpm@12.30.1`.
+Bun is the only runtime and package manager: there is no Node.js or pnpm anywhere in this repo, in CI or in the scripts. Install Bun 1.5.0 with `curl -fsSL https://bun.sh/install | bash -s "bun-v1.5.0"` (other methods are on [bun.sh](https://bun.sh)). Bun does not check the pinned version for you, so `bun --version` is worth a glance; CI fails if it differs from `packageManager`.
 
-`pnpm install` refuses to run on a different Node version (`engineStrict` in `pnpm-workspace.yaml`). In pnpm 11 and later, pnpm settings live in `pnpm-workspace.yaml`; `.npmrc` is no longer read for them.
+Playwright's test runner runs on Bun too (`bunx --bun playwright ...`; the `--bun` has to come before the name, otherwise Bun hands the command to Node). Playwright's watch mode does not work on Bun.
 
-The same file holds a few supply-chain guards, each commented where it is set: `minimumReleaseAge: 10080` (a newly published version, including a transitive one, is not installed until it is 7 days old; `minimumReleaseAgeExclude` lists the exact versions let in early, currently Playwright 1.65.2 and its two packages, and is meant to be deleted once they are 7 days old), `minimumReleaseAgeIgnoreMissingTime: false` (fail instead of skipping that check when the registry gives no publish time), `trustPolicy: no-downgrade` (fail if a package's publish trust level drops compared with its earlier releases) and `ignoreScripts: true` (no lifecycle scripts run for the project or any dependency, and `allowBuilds` has no effect while it is on). None of this affects the tests: the only dependency is `@playwright/test`, and `pnpm playwright:install` runs as an explicit command, not as an install script. If a fresh `pnpm add` or `pnpm update` refuses a version, the reason is the 7-day rule or the trust check, not a broken install. `.github/dependabot.yml` has a matching 7-day `cooldown` for both ecosystems: pnpm's rule does not apply to the pinned GitHub Actions, and Dependabot's own default cooldown is only 3 days, which for npm would open pull requests that CI then refuses to install. Security updates skip the cooldown, so a fresh security fix for a package under 7 days old needs an exact-version `minimumReleaseAgeExclude` entry to install.
+Use `bun run <script>` for the scripts in `package.json`: plain `bun build` and `bun test` are Bun's own bundler and test runner, not this project's `build` and `test` scripts.
+
+### Supply-chain guards
+
+`bunfig.toml` holds two, each commented where it is set:
+
+- `minimumReleaseAge = 604800`: Bun does not resolve a version published less than 7 days ago, transitive ones included (checked: with this setting `bun add @playwright/test@1.66.1`, then 3 days old, fails with "blocked by minimum-release-age"; a version older than 7 days installs). `minimumReleaseAgeExcludes` lists exemptions: `"name"` exempts every version, `"name@1.2.3"` only that one. `@playwright/test` pins exact versions of `playwright` and `playwright-core`, so letting a fresh Playwright in early takes three entries.
+- `ignoreScripts = true`: no lifecycle scripts run, for the project or any dependency, even one listed in `trustedDependencies` (checked with a local package that has a postinstall). None of this affects the tests: the only dependency is `@playwright/test`, and `bun run playwright:install` runs as an explicit command, not as an install script.
+
+`.github/dependabot.yml` has a matching 7-day `cooldown` for both ecosystems: Bun's rule does not apply to the pinned GitHub Actions, and Dependabot's own default cooldown is only 3 days, which would open pull requests that the 7-day rule then refuses to install. Security updates skip the cooldown, so a fresh security fix for a package under 7 days old needs exact-version entries in `minimumReleaseAgeExcludes`.
+
+What Bun cannot do, compared with the pnpm setup this project used before:
+
+- No equivalent of pnpm's `trustPolicy: no-downgrade` (fail when a package's publish trust level drops).
+- No `engineStrict`: Bun does not refuse to run on another version. The CI version check and this README are the only guard.
+- No way to fail when the registry gives no publish time; a version without one passes the age rule.
+- The age rule applies when Bun resolves a version. Versions already written to `bun.lock` are not re-checked, so a lockfile that arrives from a merge or a hand edit skips it. Review lockfile changes in pull requests.
+
+`bun audit` checks the lockfile against known advisories.
 
 ## Getting started
 
 ```sh
-pnpm install
-pnpm playwright:install        # downloads Chromium (and system libraries on Linux) for the e2e tests
-pnpm build                     # writes dist/index.html
-pnpm serve                     # http://127.0.0.1:4173/   (or just open dist/index.html)
+bun install
+bun run playwright:install     # downloads Chromium (and system libraries on Linux) for the e2e tests
+bun run build                  # writes dist/index.html
+bun run serve                  # http://127.0.0.1:4173/   (or just open dist/index.html)
 ```
 
-There is no dev server or watch mode on purpose: the page is one file, and `pnpm build` takes well under a second.
+There is no dev server or watch mode on purpose: the page is one file, and `bun run build` takes well under a second.
 
 ## Commands
 
 | Command | What it does |
 | --- | --- |
-| `pnpm build` | Builds `dist/index.html`. `BUILD_ID=<sha> pnpm build` stamps the build into `<meta name="build">`. |
-| `pnpm serve` | Serves `dist/` at `http://127.0.0.1:4173/` (`PORT=...` to change). |
-| `pnpm test` | Everything CI runs: unit tests, build, end-to-end tests. |
-| `pnpm test:unit` | Node's built-in test runner on `tests/unit/*.test.js` (about 25 s). |
-| `pnpm test:e2e` | Builds, then runs all Playwright specs against the built page (about 25 s). |
-| `pnpm test:smoke` | Only the smoke spec. With `BASE_URL` set it tests a live site instead of the local build. |
-| `pnpm golden:update` | Rewrites `tests/fixtures/golden.json`. Read [Changing the algorithm](#changing-the-algorithm) first. |
-| `pnpm playwright:install` | Installs Playwright's Chromium. |
+| `bun run build` | Builds `dist/index.html`. `BUILD_ID=<sha> bun run build` stamps the build into `<meta name="build">`. |
+| `bun run serve` | Serves `dist/` at `http://127.0.0.1:4173/` (`PORT=...` to change). |
+| `bun run test` | Everything CI runs: unit tests, build, end-to-end tests. |
+| `bun run test:unit` | Bun's test runner on `tests/unit/*.test.js`, in parallel and with a 120 s per-test limit, because Bun's default is 5 s and the sweep tests take longer (about 40 s on two cores). |
+| `bun run test:e2e` | Builds, then runs all Playwright specs against the built page (about 65 s on two cores). |
+| `bun run test:smoke` | Only the smoke spec. With `BASE_URL` set it tests a live site instead of the local build. |
+| `bun run golden:update` | Rewrites `tests/fixtures/golden.json`. Read [Changing the algorithm](#changing-the-algorithm) first. |
+| `bun run playwright:install` | Installs Playwright's Chromium. |
 
 Useful Playwright variations:
 
 ```sh
-pnpm exec playwright test -g "panel"        # tests whose title matches
-pnpm exec playwright test --ui              # interactive runner
-pnpm exec playwright test --headed          # watch it run
-pnpm exec playwright show-report            # open the last HTML report (CI uploads it as an artifact)
-CHROME_PATH=/usr/bin/google-chrome pnpm exec playwright test   # use an installed Chrome instead of the downloaded one
+bunx --bun playwright test -g "panel"        # tests whose title matches
+bunx --bun playwright test --headed          # watch it run
+bunx --bun playwright show-report            # open the last HTML report (CI uploads it as an artifact, but only when a run fails)
+CHROME_PATH=/usr/bin/google-chrome bunx --bun playwright test   # use an installed Chrome instead of the downloaded one
 ```
 
 ## Tests
@@ -179,7 +195,7 @@ pull request ──► verify
 push to main ──► verify ──► deploy ──► smoke
 ```
 
-- **verify** ("Build and verify"): checks the Node and pnpm versions, installs with `--frozen-lockfile`, runs the unit tests, builds with `BUILD_ID` set to the commit SHA, installs Chromium, runs the Playwright suite, uploads the HTML report, and (on main only) packages `dist/` for Pages. The report is uploaded even when tests fail.
+- **verify** ("Build and verify"): installs Bun (the version from `packageManager`) and checks it, installs with `--frozen-lockfile`, runs the unit tests, builds with `BUILD_ID` set to the commit SHA, installs Chromium, runs the Playwright suite, and (on main only) packages `dist/` for Pages. The HTML report and the traces and screenshots are uploaded as artifacts only when a step fails; a green run uploads nothing.
 - **deploy**: runs only on main, only if `verify` passed (`needs: verify`). It publishes the exact `dist/` that was just tested, never a rebuild.
 - **smoke**: runs only after `deploy`. It opens the live URL and checks that the page serves the build that was just deployed (`<meta name="build">` equals the commit SHA, polled for up to two minutes while Pages catches up), that it loads with no errors or foreign requests, and that it produces exactly the same snippet as the engine in `src/`, and that Copy link to this page copies the real deployed address. That last check proves "same name, same colors" in production, not only in source.
 
@@ -223,8 +239,8 @@ The pipeline verifies and redeploys the previous state. If two pushes land withi
 Colors are the product. Anything that changes the hex output of any name recolors every window people already use, so treat it as a breaking change.
 
 - Do not change `hash32`, the `buildTheme` formulas or constants, or a key group casually.
-- If you must, run `pnpm test:unit`, watch `golden.test.js` fail, run `pnpm golden:update`, **read the diff of `tests/fixtures/golden.json`** (each changed line is a color that moved), and say in the PR that the output changes.
-- Adding a new option that is off by default changes no existing output, so the golden entries stay the same. Adding keys to an existing group does change the "allAreas" and "everything" snippet hashes, which is meant to be noticed and acknowledged with `pnpm golden:update`.
+- If you must, run `bun run test:unit`, watch `golden.test.js` fail, run `bun run golden:update`, **read the diff of `tests/fixtures/golden.json`** (each changed line is a color that moved), and say in the PR that the output changes.
+- Adding a new option that is off by default changes no existing output, so the golden entries stay the same. Adding keys to an existing group does change the "allAreas" and "everything" snippet hashes, which is meant to be noticed and acknowledged with `bun run golden:update`.
 
 Adding an option touches several places; `CLAUDE.md` has the checklist.
 
@@ -232,15 +248,17 @@ Adding an option touches several places; `CLAUDE.md` has the checklist.
 
 | Symptom | Cause and fix |
 | --- | --- |
-| `ERR_PNPM_UNSUPPORTED_ENGINE` | Wrong Node version. Use 26.15.1 (`.node-version`). |
-| `pnpm: command not found`, or a different pnpm version | Install pnpm 12.30.1 or run `corepack enable`. |
-| Playwright says the browser is not installed | `pnpm playwright:install`, or set `CHROME_PATH` to an installed Chrome or Chromium. |
-| Playwright fails on missing system libraries (Linux) | `pnpm playwright:install` runs with `--with-deps` and may need `sudo`. |
-| Port 4173 already in use | `PORT=4180 pnpm serve`; for tests, stop the other server (locally Playwright reuses a running one). |
+| `bun: command not found`, or a different Bun version | Install Bun 1.5.0 (see [Requirements](#requirements)). Bun does not enforce the pinned version locally; CI does. |
+| `blocked by minimum-release-age` when adding or updating a package | That version is under 7 days old. Wait, or add an exact-version entry to `minimumReleaseAgeExcludes` in `bunfig.toml` and delete it once the version is 7 days old. |
+| `bun test` fails with "timed out after 5000ms" | You ran Bun's default timeout. Use `bun run test:unit`, which sets 120 s. |
+| `bun build` or `bun test` did not run the project's scripts | Those are Bun's own commands. Use `bun run build` and `bun run test`. |
+| Playwright says the browser is not installed | `bun run playwright:install`, or set `CHROME_PATH` to an installed Chrome or Chromium. |
+| Playwright fails on missing system libraries (Linux) | `bun run playwright:install` runs with `--with-deps` and may need `sudo`. |
+| Port 4173 already in use | `PORT=4180 bun run serve`; for tests, stop the other server (locally Playwright reuses a running one). |
 | Deploy job: `Failed to create deployment (status: 404)` or "Pages not enabled" | Set **Settings → Pages → Source** to **GitHub Actions**, then re-run the jobs. |
 | Smoke job: "the live site is not serving the new build yet" | Pages was slow, or a newer push already replaced this build. Re-run the smoke job, or check the latest run. |
-| `golden.test.js` fails | Output changed. Intended: `pnpm golden:update` and review. Not intended: fix the code. |
-| `pnpm install --frozen-lockfile` fails in CI | `package.json` and `pnpm-lock.yaml` disagree. Run `pnpm install` locally and commit the lockfile. |
+| `golden.test.js` fails | Output changed. Intended: `bun run golden:update` and review. Not intended: fix the code. |
+| `bun install --frozen-lockfile` fails in CI | `package.json` and `bun.lock` disagree. Run `bun install` locally and commit the lockfile. |
 
 ## License
 

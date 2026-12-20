@@ -8,7 +8,7 @@
  * diff shows what moved. If a code change alters any of it, tests/unit/golden.test.js fails.
  *
  * Changing the output changes the color of every window people already use. Only do it on purpose, then run
- *   pnpm golden:update
+ *   bun run golden:update
  * and describe the change in the PR.
  */
 const crypto = require('node:crypto');
